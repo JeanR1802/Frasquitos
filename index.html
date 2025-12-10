@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tus Frasquitos de Amor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Quicksand:wght@500;700&family=Great+Vibes&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            pink: '#ffccd5',
+                            red: '#ff4757',
+                            purple: '#a29bfe',
+                            dark: '#2d3436',
+                            gold: '#ffd700'
+                        },
+                        emotion: {
+                            feliz: '#fd79a8',
+                            triste: '#74b9ff',
+                            enojada: '#ff7675',
+                            desmotivada: '#55efc4',
+                            preocupada: '#a29bfe'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Quicksand', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif'],
+                        script: ['Great Vibes', 'cursive'],
+                    },
+                    animation: {
+                        'bounce-short': 'bounce-short 0.5s ease-in-out 1',
+                        'float': 'float 2s infinite ease-in-out',
+                        'point-down': 'point-down 1.5s infinite ease-in-out',
+                        'heartbeat': 'heartbeat 1.5s infinite'
+                    },
+                    keyframes: {
+                        'bounce-short': {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.2)' },
+                        },
+                        'float': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        'point-down': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(10px)' },
+                        },
+                        'heartbeat': {
+                            '0%': { transform: 'scale(1)' },
+                            '14%': { transform: 'scale(1.3)' },
+                            '28%': { transform: 'scale(1)' },
+                            '42%': { transform: 'scale(1.3)' },
+                            '70%': { transform: 'scale(1)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background: #fdf2f5;
+            height: 100vh; overflow: hidden; touch-action: none; color: #2d3436;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- PANTALLAS --- */
+        .screen {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            opacity: 0; pointer-events: none; transform: scale(0.98);
+            background: linear-gradient(180deg, #fff0f3 0%, #fff 100%);
+            z-index: 0;
+        }
+        .screen.active { opacity: 1; pointer-events: auto; transform: scale(1); z-index: 10; }
+
+        /* --- MENÚ CARDS --- */
+        .jar-card { transition: transform 0.1s; cursor: pointer; }
+        .jar-card:active { transform: scale(0.97); }
+
+        .jar-icon-fill {
+            position: absolute; bottom: 4px; left: 4px; right: 4px; top: 16px;
+            display: flex; flex-direction: column-reverse; gap: 3px; overflow: hidden;
+            opacity: 0.9;
+        }
+        .mini-paper {
+            height: 5px; width: 80%; background: currentColor; border-radius: 2px;
+            margin: 0 auto; opacity: 0.9;
+        }
+        .mini-paper:nth-child(even) { width: 60%; transform: rotate(5deg); }
+        .mini-paper:nth-child(odd) { transform: rotate(-3deg); }
+
+        /* --- EL FRASCO --- */
+        .jar-wrapper {
+            position: relative; width: 220px; height: 300px;
+            cursor: pointer; transition: opacity 0.3s;
+        }
+        .jar-wrapper.fade-out { opacity: 0; pointer-events: none; }
+
+        .glass-back {
+            position: absolute; inset: 0; 
+            background: rgba(255,255,255,0.5);
+            border-radius: 40px; 
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+        
+        canvas#paperPile {
+            position: absolute; bottom: 10px; left: 10px; width: 200px; height: 250px;
+            border-radius: 0 0 30px 30px; z-index: 1;
+        }
+        
+        .glass-front {
+            position: absolute; inset: 0; 
+            border: 3px solid rgba(255,255,255,0.6);
+            border-radius: 40px; z-index: 2; pointer-events: none;
+            background: linear-gradient(120deg, rgba(255,255,255,0.4) 0%, transparent 50%, rgba(255,255,255,0.1) 100%);
+            box-shadow: 0 10px 30px rgba(255, 71, 87, 0.1);
+        }
+
+        .jar-neck {
+            position: absolute; top: -15px; left: 20%; width: 60%; height: 20px;
+            background: rgba(255,255,255,0.8); border: 2px solid rgba(0,0,0,0.05); border-bottom: none;
+            z-index: 1;
+        }
+        .jar-lid {
+            position: absolute; top: -25px; left: 15%; width: 70%; height: 25px;
+            border-radius: 6px; z-index: 3; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .jar-wrapper.open .jar-lid { transform: translateY(-60px) rotate(5deg); opacity: 0; }
+
+        /* --- INDICADORES --- */
+        .indicator {
+            position: absolute; z-index: 50; pointer-events: none;
+            display: flex; flex-direction: column; align-items: center;
+            transition: opacity 0.3s;
+        }
+        .indicator.hidden { opacity: 0; }
+        
+        .hand-indicator { top: 40%; left: 50%; transform: translateX(-50%); animation: float 2s infinite; }
+        .hand-icon { font-size: 2.5rem; filter: drop-shadow(0 4px 2px rgba(0,0,0,0.1)); }
+        
+        .arrow-indicator { 
+            bottom: 220px; left: 20%; transform: translateX(-50%); 
+            animation: point-down 1.5s infinite ease-in-out; 
+        }
+        .arrow-icon { font-size: 2.5rem; color: #fd79a8; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); }
+        
+        .indicator-text {
+            background: rgba(255,255,255,0.95); padding: 6px 14px; border-radius: 12px;
+            font-size: 0.75rem; font-weight: 700; color: #555; margin-top: 5px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); white-space: nowrap; border: 1px solid #fff;
+        }
+
+        /* --- ANIMACIÓN VUELO --- */
+        .flying-item {
+            position: fixed; width: 45px; height: 16px; border-radius: 3px;
+            z-index: 999; pointer-events: none; box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: all 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* --- MODALES --- */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(255,255,255,0.95);
+            z-index: 2000; display: flex; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .note-card {
+            background: white; width: 85%; max-width: 340px; padding: 2rem;
+            border-radius: 24px; text-align: center; border: 1px solid #f0f0f0;
+            box-shadow: 0 20px 60px rgba(255, 71, 87, 0.15); transform: scale(0.9); transition: transform 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .note-card::before {
+            content:''; position: absolute; top:0; left:0; width:100%; height:6px;
+            background: var(--card-color, #ff4757);
+        }
+        .modal-overlay.active .note-card { transform: scale(1); }
+
+        /* ESTILO ESPECIAL PARA LA NOTA 50 */
+        .note-card.special-50 {
+            background: linear-gradient(135deg, #fff5f5 0%, #fff 100%);
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+        .note-card.special-50 #note-content {
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: #d63031;
+            line-height: 1.3;
+            letter-spacing: -0.5px;
+        }
+        .note-card.special-50::before { background: linear-gradient(90deg, #ffd700, #ff4757, #ffd700); }
+
+        /* --- GRID EMOCIONES --- */
+        .emotion-btn { 
+            background: white; border: 1px solid #eee; padding: 10px; border-radius: 12px;
+            font-size: 0.7rem; font-weight: 700; display: flex; flex-direction: column; 
+            align-items: center; gap: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            transition: transform 0.1s; cursor: pointer;
+        }
+        .emotion-btn:active { transform: scale(0.95); background: #fafafa; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        /* --- COLECCIÓN --- */
+        .collection-panel {
+            position: fixed; inset: 0; background: #fff; z-index: 2500;
+            transform: translateY(100%); transition: transform 0.3s; display: flex; flex-direction: column;
+        }
+        .collection-panel.open { transform: translateY(0); }
+
+        /* Partícula */
+        .save-particle {
+            position: fixed; width: 12px; height: 12px; border-radius: 50%;
+            background: #ff4757; z-index: 3000; pointer-events: none;
+            transition: all 0.6s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. INICIO -->
+    <div id="screen-landing" class="screen active">
+        <div class="text-6xl mb-6 animate-bounce">💌</div>
+        <h1 class="font-display text-4xl text-gray-800 text-center px-4 leading-tight font-bold">
+            <span class="text-brand-red">Tus Frasquitos</span><br>de Amor
+        </h1>
+        <p class="text-gray-400 mt-4 mb-10 text-center px-8 text-sm">Un refugio virtual para tu corazón.</p>
+        <button onclick="goToMenu()" id="btn-landing" class="bg-brand-red text-white px-10 py-3 rounded-full font-bold shadow-lg shadow-brand-red/30 active:scale-95 transition-transform">
+            Comenzar
+        </button>
+    </div>
+
+    <!-- 2. MENÚ -->
+    <div id="screen-menu" class="screen bg-gray-50/50">
+        <div class="w-full max-w-md px-6 h-full flex flex-col pt-10 pb-6">
+            <h2 class="font-display text-2xl text-gray-800 mb-1 font-bold">Elige tu frasquito</h2>
+            <p class="text-sm text-gray-400 mb-8">Selecciona uno para abrir</p>
+
+            <div class="flex flex-col gap-6 flex-1 overflow-y-auto pb-4" style="scrollbar-width: none;">
+                
+                <!-- Frasco 1: 50 Cosas que amo de ti -->
+                <div onclick="selectJar('pink')" class="jar-card bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-5">
+                    <div class="w-16 h-20 bg-red-50 rounded-2xl border-2 border-brand-pink relative flex-shrink-0">
+                        <div class="absolute -top-1.5 left-1.5 right-1.5 h-2 bg-brand-red rounded-full"></div>
+                        <!-- Papelitos Rosa -->
+                        <div class="jar-icon-fill" style="color: #ff8fa3">
+                            <div class="mini-paper"></div><div class="mini-paper"></div><div class="mini-paper"></div>
+                            <div class="mini-paper"></div><div class="mini-paper"></div><div class="mini-paper"></div>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex justify-between items-center mb-1">
+                            <h3 class="font-bold text-lg text-gray-700">50 Cosas</h3>
+                            <span class="text-[10px] bg-red-50 text-brand-red px-2 py-0.5 rounded-full font-bold" id="badge-pink">0/50</span>
+                        </div>
+                        <p class="text-xs text-gray-400 font-medium mb-3">Que amo de ti</p>
+                        <div class="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
+                            <div id="progress-pink" class="h-full bg-brand-red w-0 transition-all duration-500"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Frasco 2: Emociones -->
+                <div onclick="selectJar('emotions')" class="jar-card bg-white p-6 rounded-3xl border border-gray-100 shadow-sm flex items-center gap-5">
+                    <div class="w-16 h-20 bg-purple-50 rounded-2xl border-2 border-brand-purple/30 relative flex-shrink-0">
+                        <div class="absolute -top-1.5 left-1.5 right-1.5 h-2 bg-brand-purple rounded-full"></div>
+                        <!-- Papelitos Multicolor -->
+                        <div class="jar-icon-fill">
+                            <div class="mini-paper bg-emotion-feliz"></div>
+                            <div class="mini-paper bg-emotion-triste"></div>
+                            <div class="mini-paper bg-emotion-enojada"></div>
+                            <div class="mini-paper bg-emotion-desmotivada"></div>
+                            <div class="mini-paper bg-emotion-preocupada"></div>
+                            <div class="mini-paper bg-emotion-feliz"></div>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-lg text-gray-700">Emociones</h3>
+                        <p class="text-xs text-gray-400 font-medium mt-1 mb-2">Para cuando te sientas...</p>
+                        <div class="flex gap-1.5 mt-2">
+                            <div class="w-2 h-2 rounded-full bg-emotion-feliz"></div>
+                            <div class="w-2 h-2 rounded-full bg-emotion-triste"></div>
+                            <div class="w-2 h-2 rounded-full bg-emotion-enojada"></div>
+                            <div class="w-2 h-2 rounded-full bg-emotion-desmotivada"></div>
+                            <div class="w-2 h-2 rounded-full bg-emotion-preocupada"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. INTERACCIÓN FRASCO -->
+    <div id="screen-jar" class="screen">
+        
+        <!-- Header -->
+        <div class="absolute top-0 w-full px-6 py-6 flex justify-between items-center z-20">
+            <!-- Volver (ICONO MEJORADO) -->
+            <button onclick="backToMenu()" class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-500 border border-gray-100 active:scale-90 transition-transform hover:bg-gray-50">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-5 h-5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                </svg>
+            </button>
+            
+            <div class="text-center">
+                <h2 id="jar-title-display" class="font-display font-bold text-lg text-gray-800">Título</h2>
+            </div>
+            
+            <!-- Botón Mis Notas (Limpio) -->
+            <button id="btn-collection-top" onclick="openCollection()" class="relative bg-brand-red px-4 py-2 rounded-full shadow-md text-white text-xs font-bold active:scale-90 transition-transform transition-colors duration-300">
+                Mis Notas
+                <span id="collection-badge" class="absolute -top-1 -right-1 bg-white text-gray-700 text-[9px] w-4 h-4 flex items-center justify-center rounded-full font-bold shadow-sm" style="display:none">0</span>
+            </button>
+        </div>
+
+        <!-- Área del Frasco -->
+        <div id="jarWrapper" class="jar-wrapper mt-4" onclick="handleJarClick()">
+            <!-- Indicador Mano -->
+            <div id="indicator-hand" class="indicator hand-indicator hidden">
+                <div class="hand-icon">👆</div>
+                <div class="indicator-text">Toca el frasco</div>
+            </div>
+
+            <div id="active-lid" class="jar-lid"></div>
+            <div class="jar-neck"></div>
+            <div class="glass-back"></div>
+            <canvas id="paperPile"></canvas>
+            <div class="glass-front"></div>
+        </div>
+
+        <!-- Indicador Flecha -->
+        <div id="indicator-arrow" class="indicator arrow-indicator hidden">
+            <div class="indicator-text mb-1">Empieza aquí</div>
+            <div class="arrow-icon">👇</div>
+        </div>
+
+        <!-- Controles: Estándar -->
+        <div id="controls-standard" class="absolute bottom-10 w-full flex flex-col items-center gap-4 transition-opacity duration-300 hidden">
+            <div class="bg-white px-6 py-2 rounded-full border border-gray-100 shadow-sm text-sm font-bold text-gray-600 flex items-center gap-2">
+                💌 Restantes: <span id="count-display">0</span>
+            </div>
+        </div>
+
+        <!-- Controles: Emociones -->
+        <div id="controls-emotions" class="absolute bottom-24 w-full px-6 transition-opacity duration-300 hidden">
+            <p class="text-center text-xs text-gray-400 mb-3 font-bold uppercase">¿Cómo te sientes?</p>
+            <div class="grid grid-cols-3 gap-2">
+                <button id="btn-emo-feliz" onclick="triggerEmotion('feliz')" class="emotion-btn text-emotion-feliz border-emotion-feliz/20"><div class="dot bg-emotion-feliz"></div>Feliz</button>
+                <button id="btn-emo-triste" onclick="triggerEmotion('triste')" class="emotion-btn text-emotion-triste border-emotion-triste/20"><div class="dot bg-emotion-triste"></div>Triste</button>
+                <button id="btn-emo-enojada" onclick="triggerEmotion('enojada')" class="emotion-btn text-emotion-enojada border-emotion-enojada/20"><div class="dot bg-emotion-enojada"></div>Enojada</button>
+                <button id="btn-emo-desmotivada" onclick="triggerEmotion('desmotivada')" class="emotion-btn text-emotion-desmotivada border-emotion-desmotivada/20"><div class="dot bg-emotion-desmotivada"></div>Bajón</button>
+                <button id="btn-emo-preocupada" onclick="triggerEmotion('preocupada')" class="emotion-btn text-emotion-preocupada border-emotion-preocupada/20"><div class="dot bg-emotion-preocupada"></div>Pensativa</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL LECTURA -->
+    <div id="modal-reading" class="modal-overlay">
+        <div id="reading-card" class="note-card">
+            <div class="text-4xl mb-3 opacity-50" id="reading-icon">✨</div>
+            <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-4">Mensaje Especial</h3>
+            <p id="note-content" class="text-lg font-bold text-gray-800 leading-snug mb-8 font-display">...</p>
+            <button onclick="saveAndAnimate()" id="btn-save-note" class="w-full py-3 rounded-xl font-bold text-white shadow-lg active:scale-95 transition-transform">
+                Guardar
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL COLECCIÓN -->
+    <div id="modal-collection" class="collection-panel">
+        <div class="px-6 py-4 border-b flex justify-between items-center bg-gray-50">
+            <h2 class="font-bold text-lg text-gray-800">Mis Mensajitos</h2>
+            <button onclick="closeCollection()" class="w-8 h-8 rounded-full bg-gray-200 text-gray-500 font-bold">✕</button>
+        </div>
+        <div id="collection-list" class="flex-1 overflow-y-auto p-5 space-y-3 bg-gray-50/30"></div>
+    </div>
+
+    <script>
+        // --- HELPER: Color Claro ---
+        function lightenColor(color, percent) {
+            var num = parseInt(color.replace("#",""),16),
+            amt = Math.round(2.55 * percent),
+            R = (num >> 16) + amt,
+            B = (num >> 8 & 0x00FF) + amt,
+            G = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 + (B<255?B<1?0:B:255)*0x100 + (G<255?G<1?0:G:255)).toString(16).slice(1);
+        }
+
+        // --- COLORES ---
+        const PAPER_COLORS = {
+            pink: '#ffb7b2', 
+            teal: '#81ecec', 
+            emotions: {
+                feliz: '#ffbad0', 
+                triste: '#a2d2ff', 
+                enojada: '#fab1a0', 
+                desmotivada: '#b8e994', 
+                preocupada: '#dcd6f7' 
+            }
+        };
+
+        // --- DATOS ---
+        const DATA = {
+            pink: {
+                id: 'pink', title: '50 Cosas que Amo de Ti', subtitle: 'Toca el frasco', color: '#ff4757', type: 'standard',
+                msgs: [
+                    "Amo tus ojitos hermosos", "Amo tu personalidad", "Amo tu carita hermosa", "Amo tu sonrisa que enamora", "Amo tu hermoso cabello",
+                    "Amo tu dulce voz", "Amo tu risa", "Amo como cantas", "Amo la gran maestra que eres", "Amo tus sentimientos",
+                    "Amo tus besos", "Amo lo hermosa que te ves con lentes", "Amo que siempre te esfuerzas para lograr tus objetivos", "Amo lo linda que eres conmigo",
+                    "Amo que me aceptas como soy", "Amo tu corazón", "Amo lo fuerte que eres", "Amo lo humilde que eres", "Amo tu creatividad y las manualidades que haces",
+                    "Amo que le eches ganas a la escuela", "Amo tu forma de vestir", "Amo tus manitas hermosas", "Amo lo lindo que me haces sentir",
+                    "Amo que nunca me juzgas", "Amo que te gusten los girasoles", "Amo tus mensajes", "Amo tus audios", "Amo tus fotos", "Amo todo de ti",
+                    "Amo la buena persona que eres", "Amo tus labios", "Amo tu nariz hermosa", "Amo tu nombre", "Amo que eres mi niña hermosa",
+                    "Amo tu mirada", "Amo tus planes a futuro", "Amo que me quieras mucho", "Amo el color de tus ojos", "Amo tus palabras",
+                    "Amo que seas mi princesa", "Amo tu inteligencia", "Amo tu valentía", "Amo que confías en mí", "Amo que me haces ser mejor persona",
+                    "Amo que seas mi motivación", "Amo tus locuras", "Amo cada recuerdo contigo", "Amo soñarte", "Amo lo que te gusta",
+                    "Amo que eres el amor de mi vida"
+                ]
+            },
+            emotions: {
+                id: 'emotions', title: 'Emociones', subtitle: 'Selecciona abajo 👇', color: '#a29bfe', type: 'selector',
+                categories: {
+                    feliz: { 
+                        color: '#fd79a8', icon: '💖', 
+                        msgs: [
+                            "Tu sonrisa es mi sol, mi vida.", "Amo verte brillar así, corazón.", "Guardemos este momento para siempre.", "Tu alegría es contagiosa, princesa.", "Eres luz pura, mi niña.",
+                            "Nada te queda mejor que esa sonrisa, mi cielo.", "Disfruta hoy, te lo mereces todo.", "Gracias por compartir tu felicidad conmigo.", "Eres mi momento feliz favorito.", "Hoy el mundo es tuyo, princesa.",
+                            "Sigue brillando, ilumina todo, mi vida.", "Me haces el más feliz al verte así.", "Que esta alegría te dure siempre, corazón.", "Eres magia cuando sonríes, mi niña.", "Celebra cada pequeña victoria, princesa.",
+                            "Tu felicidad es mi prioridad, mi cielo.", "Esa carita feliz me enamora.", "Eres un regalo para el mundo.", "Hoy estás radiante, mi vida.", "Nunca dejes de sonreír así."
+                        ] 
+                    },
+                    triste: { 
+                        color: '#74b9ff', icon: '🌧️', 
+                        msgs: [
+                            "Aquí estoy para ti, siempre, mi vida.", "Llora si lo necesitas, limpia el alma, corazón.", "Eres más fuerte de lo que crees, mi niña.", "Esto también pasará, princesa.", "Te abrazo con el corazón.",
+                            "No estás sola, yo te sostengo, mi cielo.", "Mañana será un día mejor.", "Tus sentimientos son válidos, mi vida.", "Toma mi mano, no te suelto.", "Eres valiente incluso cuando estás triste.",
+                            "Descansa tu cabecita en mí, corazón.", "El sol volverá a salir para ti, mi niña.", "Eres mi niña fuerte.", "Todo va a estar bien, confía, princesa.", "Te amo en las buenas y en las malas.",
+                            "Respira profundo, estoy contigo, mi vida.", "Tu dolor es mi dolor, compártelo.", "Eres suficiente, recuérdalo, cielo.", "Un mal día no es una mala vida.", "Te mando mil besos sanadores, princesa."
+                        ] 
+                    },
+                    enojada: { 
+                        color: '#ff7675', icon: '🔥', 
+                        msgs: [
+                            "Respira profundo, mi vida.", "Te ves hermosa hasta cuando te enojas, princesa.", "Tu paz es lo más importante, corazón.", "No dejes que nada te robe la calma, mi niña.", "Sueltalo, no vale la pena, cielo.",
+                            "Cuenta hasta 10, estoy aquí, mi amor.", "Eres más grande que este problema.", "Tranquila, todo tiene solución, princesa.", "No te hagas daño con el enojo, mi vida.", "Hablemos cuando estés lista, corazón.",
+                            "Te quiero, incluso enojada.", "Tu corazón es noble, no lo llenes de ira.", "Inhala paz, exhala enojo, mi niña.", "Recuerda lo mucho que te amo, cielo.", "Nada puede contra ti, princesa.",
+                            "Eres dueña de tus emociones, mi vida.", "Busca tu centro, corazón.", "Un abrazo calma todo.", "No pierdas tu luz por esto, mi niña.", "Yo soy tu refugio de paz."
+                        ] 
+                    },
+                    desmotivada: { 
+                        color: '#55efc4', icon: '🌱', 
+                        msgs: [
+                            "Un paso a la vez es suficiente, mi vida.", "Recuerda por qué empezaste, corazón.", "Creo en ti ciegamente, princesa.", "Eres capaz de cosas increíbles, mi niña.", "Descansa, pero no renuncies, cielo.",
+                            "Tu esfuerzo vale la pena.", "Eres inteligente y talentosa, mi vida.", "Estoy orgulloso de ti, corazón.", "Todo gran logro toma tiempo, princesa.", "Tus sueños son posibles, mi niña.",
+                            "Eres una gran maestra, no lo olvides.", "Tu potencial es infinito, cielo.", "Sigue adelante, mi vida.", "Lo estás haciendo bien, corazón.", "Confía en tu proceso, princesa.",
+                            "Hoy es una nueva oportunidad.", "Eres mi admiración total, mi niña.", "Tienes un futuro brillante.", "No te compares, eres única, cielo.", "Yo soy tu fan número uno."
+                        ] 
+                    },
+                    preocupada: { 
+                        color: '#a29bfe', icon: '🧠', 
+                        msgs: [
+                            "Ocúpate, no te preocupes, mi vida.", "Todo tiene solución, corazón.", "Confía, todo saldrá bien, princesa.", "Estoy contigo en esto, mi niña.", "Tu cabecita necesita descanso, cielo.",
+                            "No pienses tanto, siente más, mi vida.", "Estamos juntos, somos equipo, corazón.", "El futuro será hermoso, princesa.", "Suelta el control y fluye, mi niña.", "Eres más grande que tus miedos.",
+                            "Aquí estoy para escucharte, cielo.", "Respira, todo está en orden, mi vida.", "Tu paz mental es prioridad.", "No adelantes problemas, corazón.", "Eres fuerte y sabia, princesa.",
+                            "Dios y yo te cuidamos, mi niña.", "Abraza la incertidumbre, cielo.", "Todo se acomodará, mi vida.", "Confía en tu intuición.", "Te amo y te protejo siempre, princesa."
+                        ] 
+                    }
+                }
+            }
+        };
+
+        // --- ESTADO ---
+        let state = {
+            currentJar: null,
+            unlocked: { pink: [], emotions: { feliz: [], triste: [], enojada: [], desmotivada: [], preocupada: [] } },
+            tutorials: { standard: false, emotions: false }, 
+            isAnimating: false
+        };
+
+        const saved = localStorage.getItem('loveApp_v19');
+        if(saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                state.unlocked = { pink: [], emotions: [], ...parsed.unlocked };
+                state.tutorials = { standard: false, emotions: false, ...parsed.tutorials };
+                document.getElementById('btn-landing').innerText = "Continuar";
+            } catch(e) { localStorage.removeItem('loveApp_v19'); }
+        }
+
+        // --- PERSISTENCIA ---
+        function saveState() {
+            localStorage.setItem('loveApp_v19', JSON.stringify({ 
+                unlocked: state.unlocked, 
+                tutorials: state.tutorials 
+            }));
+        }
+
+        // --- REFS & NAV ---
+        const screens = { landing: document.getElementById('screen-landing'), menu: document.getElementById('screen-menu'), jar: document.getElementById('screen-jar') };
+        const canvas = document.getElementById('paperPile');
+        const ctx = canvas.getContext('2d');
+        const jarWrapper = document.getElementById('jarWrapper');
+        
+        let paperItems = [];
+        let currentCount = 50;
+        let pendingSave = null;
+
+        function switchScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+        }
+        function goToMenu() { updateProgress(); switchScreen('menu'); }
+        function backToMenu() { updateProgress(); switchScreen('menu'); }
+
+        function updateProgress() {
+            // Solo pink
+            const total = 50; const unlocked = state.unlocked.pink ? state.unlocked.pink.length : 0;
+            const pct = (unlocked/total)*100;
+            document.getElementById(`progress-pink`).style.width = `${pct}%`;
+            document.getElementById(`badge-pink`).innerText = `${unlocked}/${total}`;
+        }
+
+        function selectJar(id) {
+            state.currentJar = id;
+            const d = DATA[id];
+            
+            document.getElementById('jar-title-display').innerText = d.title;
+            document.getElementById('active-lid').style.backgroundColor = d.color;
+            document.getElementById('btn-save-note').style.backgroundColor = d.color;
+            document.getElementById('btn-collection-top').style.backgroundColor = d.color;
+
+            const std = document.getElementById('controls-standard');
+            const emo = document.getElementById('controls-emotions');
+            const hand = document.getElementById('indicator-hand');
+            const arrow = document.getElementById('indicator-arrow');
+            
+            updateCollectionBadge(id);
+            updateEmotionButtons();
+
+            jarWrapper.classList.remove('fade-out', 'open');
+            std.style.opacity = '1'; emo.style.opacity = '1';
+
+            if(d.type === 'standard') {
+                std.classList.remove('hidden'); emo.classList.add('hidden');
+                currentCount = 50 - (state.unlocked[id] ? state.unlocked[id].length : 0);
+                document.getElementById('count-display').innerText = currentCount;
+                
+                let pColor = PAPER_COLORS.pink;
+                initCanvas(pColor, currentCount);
+                
+                if(currentCount > 0 && !state.tutorials.standard) {
+                    hand.classList.remove('hidden'); 
+                } else {
+                    hand.classList.add('hidden');
+                }
+                arrow.classList.add('hidden'); 
+
+            } else {
+                std.classList.add('hidden'); emo.classList.remove('hidden');
+                initCanvasRainbow(); 
+                
+                hand.classList.add('hidden');
+                if(!state.tutorials.emotions) {
+                    arrow.classList.remove('hidden');
+                } else {
+                    arrow.classList.add('hidden');
+                }
+            }
+            switchScreen('jar');
+        }
+
+        function updateCollectionBadge(id) {
+            let count = 0;
+            if(id === 'emotions') {
+                Object.values(state.unlocked.emotions).forEach(arr => count += arr.length);
+            } else {
+                count = state.unlocked[id] ? state.unlocked[id].length : 0;
+            }
+            const badge = document.getElementById('collection-badge');
+            badge.innerText = count;
+            badge.style.display = count > 0 ? 'flex' : 'none';
+        }
+
+        function updateEmotionButtons() {
+            Object.keys(DATA.emotions.categories).forEach(key => {
+                const unlockedCount = state.unlocked.emotions[key] ? state.unlocked.emotions[key].length : 0;
+                const btn = document.getElementById(`btn-emo-${key}`);
+                
+                if(unlockedCount >= 20) {
+                    btn.classList.add('disabled', 'opacity-50', 'cursor-not-allowed', 'grayscale');
+                    btn.setAttribute('disabled', 'true');
+                } else {
+                    btn.classList.remove('disabled', 'opacity-50', 'cursor-not-allowed', 'grayscale');
+                    btn.removeAttribute('disabled');
+                }
+            });
+        }
+
+        // --- CANVAS ---
+        function setupCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        function initCanvas(color, count) {
+            setupCanvas();
+            paperItems = [];
+            const step = 200 / 50; 
+            for(let i=0; i<count; i++) {
+                paperItems.push({
+                    x: Math.random() * 160 + 20,
+                    y: 210 - (i * step) + (Math.random()*5),
+                    w: Math.random() * 30 + 50, h: 12,
+                    rot: (Math.random()-0.5)*40, color: color
+                });
+            }
+            draw();
+        }
+
+        function initCanvasRainbow() {
+            setupCanvas();
+            paperItems = [];
+            const keys = Object.keys(DATA.emotions.categories);
+            
+            keys.forEach(key => {
+                const remaining = 20 - (state.unlocked.emotions[key] ? state.unlocked.emotions[key].length : 0);
+                const color = PAPER_COLORS.emotions[key];
+                for(let i=0; i<remaining; i++) {
+                    paperItems.push({
+                        color: color,
+                        key: key, 
+                        w: Math.random() * 30 + 50, h: 12,
+                        rot: (Math.random()-0.5)*40
+                    });
+                }
+            });
+
+            paperItems.sort(() => Math.random() - 0.5);
+
+            const total = paperItems.length;
+            const step = 200 / (total || 1);
+            
+            paperItems.forEach((p, i) => {
+                p.x = Math.random() * 160 + 20;
+                p.y = 210 - (i * step) + (Math.random()*5);
+            });
+            
+            draw();
+        }
+        
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            paperItems.forEach(p => {
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot*Math.PI/180);
+                ctx.fillStyle = p.color;
+                
+                let x = -p.w/2, y = -p.h/2, w = p.w, h = p.h, r = 2;
+                ctx.beginPath();
+                ctx.moveTo(x+r, y);
+                ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+                ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+                ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+                ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.strokeStyle = "rgba(0,0,0,0.05)"; ctx.lineWidth = 1; ctx.stroke();
+                ctx.restore();
+            });
+        }
+
+        // --- ANIMACIÓN ---
+        function handleJarClick() {
+            if(DATA[state.currentJar].type === 'standard') {
+                if(!state.tutorials.standard) {
+                    state.tutorials.standard = true;
+                    saveState();
+                    document.getElementById('indicator-hand').classList.add('hidden');
+                }
+                runAnimation(null);
+            }
+        }
+        function triggerEmotion(key) {
+            if(!state.tutorials.emotions) {
+                state.tutorials.emotions = true;
+                saveState();
+                document.getElementById('indicator-arrow').classList.add('hidden');
+            }
+
+            const cat = DATA.emotions.categories[key];
+            const unlockedList = state.unlocked.emotions[key] || [];
+            
+            let nextIndex = 0;
+            while(unlockedList.includes(nextIndex) && nextIndex < 20) {
+                nextIndex++;
+            }
+
+            if(nextIndex >= 20) return; 
+
+            const msg = cat.msgs[nextIndex];
+            const paperCol = PAPER_COLORS.emotions[key];
+            
+            runAnimation({ 
+                color: paperCol, 
+                icon: cat.icon, 
+                msg: msg, 
+                uiColor: cat.color,
+                emoKey: key,
+                index: nextIndex 
+            });
+        }
+
+        function runAnimation(customData) {
+            if(state.isAnimating) return;
+            if(!customData && currentCount <= 0) return; 
+
+            state.isAnimating = true;
+            jarWrapper.classList.add('open');
+
+            setTimeout(() => {
+                if(customData) {
+                    let foundIdx = -1;
+                    for(let i=paperItems.length-1; i>=0; i--) {
+                        if(paperItems[i].color === customData.color) {
+                            foundIdx = i;
+                            break;
+                        }
+                    }
+                    if(foundIdx !== -1) paperItems.splice(foundIdx, 1);
+                    else paperItems.pop(); 
+                } else {
+                    paperItems.pop();
+                    currentCount--;
+                    document.getElementById('count-display').innerText = currentCount;
+                }
+                draw();
+                
+                let flyColor;
+                if (customData) flyColor = customData.color;
+                else flyColor = PAPER_COLORS.pink;
+
+                spawnFlyingPaper(flyColor);
+            }, 300);
+
+            setTimeout(() => {
+                jarWrapper.classList.add('fade-out');
+                document.getElementById('controls-standard').style.opacity = '0';
+                document.getElementById('controls-emotions').style.opacity = '0';
+            }, 450);
+
+            setTimeout(() => {
+                showNote(customData);
+                jarWrapper.classList.remove('open');
+            }, 1000);
+        }
+
+        function spawnFlyingPaper(color) {
+            const el = document.createElement('div');
+            el.className = 'flying-item';
+            el.style.backgroundColor = color;
+            el.style.border = "1px solid rgba(0,0,0,0.1)"; 
+            document.body.appendChild(el);
+
+            const r = jarWrapper.getBoundingClientRect();
+            el.style.left = (r.left + r.width/2) + 'px';
+            el.style.top = (r.top + 40) + 'px';
+            el.offsetHeight; 
+
+            el.style.transform = `translate(-50%, -50%) scale(2) rotate(360deg)`;
+            el.style.left = '50%'; el.style.top = '50%';
+
+            setTimeout(() => el.remove(), 600);
+        }
+
+        function showNote(customData) {
+            const modal = document.getElementById('modal-reading');
+            const card = document.getElementById('reading-card');
+            
+            card.className = 'note-card'; 
+            
+            const accentColor = customData ? customData.uiColor : DATA[state.currentJar].color;
+            card.style.setProperty('--card-color', accentColor);
+            document.getElementById('reading-icon').innerText = customData ? customData.icon : '✨';
+            document.getElementById('reading-icon').classList.remove('animate-heartbeat');
+
+            if(customData) {
+                document.getElementById('note-content').innerText = customData.msg;
+                pendingSave = { 
+                    jarId: 'emotions', 
+                    content: customData.msg,
+                    uiColor: customData.uiColor,
+                    emoKey: customData.emoKey,
+                    index: customData.index
+                };
+            } else {
+                const jarId = state.currentJar;
+                let nextId = 1;
+                while(state.unlocked[jarId].includes(nextId)) nextId++;
+                if(nextId > 50) nextId = 50; 
+
+                const msgText = DATA[jarId].msgs[nextId-1];
+                document.getElementById('note-content').innerText = msgText;
+                
+                if(jarId === 'pink' && nextId === 50) { 
+                     card.classList.add('special-50');
+                     document.getElementById('reading-icon').innerText = '💍';
+                     document.getElementById('reading-icon').classList.add('animate-heartbeat');
+                }
+
+                pendingSave = { jarId, id: nextId };
+            }
+            modal.classList.add('active');
+        }
+
+        function saveAndAnimate() {
+            if(pendingSave) {
+                if(pendingSave.jarId === 'emotions') {
+                    if(!state.unlocked.emotions[pendingSave.emoKey]) state.unlocked.emotions[pendingSave.emoKey] = [];
+                    state.unlocked.emotions[pendingSave.emoKey].push(pendingSave.index);
+                    updateEmotionButtons();
+                } else {
+                    state.unlocked[pendingSave.jarId].push(pendingSave.id);
+                }
+                saveState();
+                updateCollectionBadge(state.currentJar);
+                
+                const particleColor = pendingSave.jarId === 'emotions' ? pendingSave.uiColor : DATA[pendingSave.jarId].color;
+                animateParticle(particleColor);
+                
+                pendingSave = null;
+            }
+            closeReading();
+        }
+
+        function animateParticle(color) {
+            const btn = document.getElementById('btn-save-note');
+            const targetBtn = document.getElementById('btn-collection-top');
+            const start = btn.getBoundingClientRect();
+            const end = targetBtn.getBoundingClientRect();
+
+            const p = document.createElement('div');
+            p.className = 'save-particle';
+            p.style.backgroundColor = color;
+            document.body.appendChild(p);
+            
+            p.style.left = (start.left + start.width/2) + 'px';
+            p.style.top = (start.top + start.height/2) + 'px';
+            p.offsetHeight;
+
+            p.style.left = (end.left + end.width/2) + 'px';
+            p.style.top = (end.top + end.height/2) + 'px';
+            p.style.transform = 'scale(0.2)';
+
+            setTimeout(() => {
+                p.remove();
+                targetBtn.classList.add('animate-bounce-short');
+                setTimeout(() => targetBtn.classList.remove('animate-bounce-short'), 500);
+            }, 600);
+        }
+
+        function closeReading() {
+            document.getElementById('modal-reading').classList.remove('active');
+            jarWrapper.classList.remove('fade-out');
+            document.getElementById('controls-standard').style.opacity = '1';
+            document.getElementById('controls-emotions').style.opacity = '1';
+            state.isAnimating = false;
+        }
+
+        function openCollection() {
+            const list = document.getElementById('collection-list');
+            list.innerHTML = '';
+            const id = state.currentJar;
+            
+            document.querySelector('#modal-collection h2').innerText = id === 'emotions' ? 'Mis Emociones' : 'Mis Notas';
+            let itemsHTML = '';
+            
+            if(id === 'emotions') {
+                let any = false;
+                Object.keys(DATA.emotions.categories).forEach(key => {
+                    const unlockedIndices = state.unlocked.emotions[key] || [];
+                    if(unlockedIndices.length > 0) any = true;
+                    
+                    unlockedIndices.forEach(idx => {
+                        const msg = DATA.emotions.categories[key].msgs[idx];
+                        const color = DATA.emotions.categories[key].color;
+                        itemsHTML += `
+                        <div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm text-sm mb-2" style="border-left: 4px solid ${color}">
+                            <div class="text-[10px] text-gray-400 mb-1 uppercase">${key}</div>
+                            <div class="text-gray-700 font-medium">"${msg}"</div>
+                        </div>`;
+                    });
+                });
+                if(!any) itemsHTML = '<p class="text-center text-gray-400 mt-10">Aún no has guardado emociones.</p>';
+            } else {
+                const unlocked = state.unlocked[id] ? state.unlocked[id].sort((a,b)=>a-b) : [];
+                if(unlocked.length === 0) itemsHTML = '<p class="text-center text-gray-400 mt-10">Aún no hay notas.</p>';
+                else {
+                    unlocked.forEach(idx => {
+                        itemsHTML += `
+                        <div class="bg-white p-3 rounded-lg border border-gray-100 shadow-sm text-sm mb-2">
+                            <b style="color:${DATA[id].color}">#${idx}</b> ${DATA[id].msgs[idx-1]}
+                        </div>`;
+                    });
+                }
+            }
+            list.innerHTML = itemsHTML;
+            document.getElementById('modal-collection').classList.add('open');
+        }
+        function closeCollection() { document.getElementById('modal-collection').classList.remove('open'); }
+
+    </script>
+</body>
+</html>
